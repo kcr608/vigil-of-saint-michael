@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vigil of Saint Michael</title>
+<meta name="claude:search" content="A cooperative board game played in the browser: one to four players guide abbey defenders through a night vigil, discerning hidden encounter cards and repelling or binding wandering spirits before dawn while a roaming Deceiver interferes. Pass-and-play on one screen with an illustrated abbey floor plan in night blue, parchment and antique gold. A cooperative ghost-hunting board game with action queues and resource cubes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a hushed, devotional night game
+   IDEA an illuminated abbey plan on vigil night; cards as small manuscript leaves
+   PICTURE the abbey board as a lit floor plan with spirits, the Deceiver and defender pawns
+   COLOUR night Marian blue ground, parchment rooms and panels, antique gold, burgundy for danger
+   TYPE Cinzel for names and headings + EB Garamond text
+   LAYOUT board left with prompt and room under it, defender mat right; phone stacks header, board, prompt, mat */
+:root{color-scheme:dark;--bg:#0d1838;--bg2:#13234f;--edge:#2c3f78;--panel:#f2e8d0;--panel2:#e7dab9;--ink:#2a1c12;--soft:#6b5a45;--gold:#c9a03a;--gold2:#e7c873;--wine:#8a1f30;--blue:#1d3a8a;--txt:#efe6cf;--mute:#aab6dc}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(ellipse at 50% -20%,#22397c 0,var(--bg) 55%) no-repeat,var(--bg);color:var(--txt);font:17px/1.5 "EB Garamond",Georgia,serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.1;margin:0}
+button{font:inherit;cursor:pointer}
+header.top{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding:14px max(16px,2vw);border-bottom:1px solid var(--edge)}
+h1{font-size:clamp(22px,3vw,32px);color:var(--gold2)}
+.sub{font-size:14px;color:var(--mute);margin-top:2px}
+.tracks{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.trk{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+.trk .lb{font-size:14px;color:var(--mute);margin-right:6px}
+.rd{font-size:13px;padding:2px 8px;border-radius:10px;border:1px solid #33467f;color:#9fb0dc;white-space:nowrap}
+.rd.on{background:var(--gold);color:#1a1205;border-color:var(--gold)}
+.rd.done{opacity:.45}
+.pc{width:19px;height:19px;border:1px solid #4a5d97;border-radius:3px;font-size:11px;display:grid;place-items:center;color:#8193c8}
+.pc.on{background:var(--gold);border-color:var(--gold2);color:#1a1205}
+.es{width:20px;height:20px;border-radius:50%;border:1px dashed #9c4152}
+.es.on{background:var(--wine);border:1px solid #e0697d}
+.hb{display:flex;gap:8px}
+.app{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(330px,1fr);gap:18px;padding:16px max(16px,2vw);max-width:1500px;margin:0 auto;align-items:start}
+@media(max-width:960px){.app{grid-template-columns:minmax(0,1fr)}}
+.bw{background:#0a1430;border:1px solid var(--edge);border-radius:10px;padding:6px}
+svg.board{display:block;width:100%;height:auto;user-select:none}
+.prompt{margin-top:10px;background:var(--bg2);border:1px solid var(--edge);border-left:4px solid var(--gold);border-radius:8px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.prompt p{margin:0;flex:1 1 240px}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--gold);background:var(--gold);color:#1a1205;font-weight:600}
+.btn.alt{background:transparent;color:var(--gold2)}
+.btn:disabled,.mini:disabled,.qc:disabled{opacity:.4;cursor:not-allowed}
+.btn:focus-visible,.mini:focus-visible,.qc:focus-visible,.tab:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.mini{min-height:36px;min-width:36px;padding:3px 10px;border-radius:6px;border:1px solid #a8946a;background:#fffaf0;color:var(--ink);font-size:15px}
+.mini:hover:not(:disabled){background:#fff3c8}
+.room{margin-top:10px;background:var(--panel);color:var(--ink);border-radius:10px;padding:12px 14px}
+.room h3{font-size:18px;color:var(--wine)}
+.room p{margin:4px 0 8px}
+.panel{background:var(--panel);color:var(--ink);border-radius:10px;padding:14px;box-shadow:inset 0 0 0 1px #c9b78a,inset 0 0 0 5px var(--panel),inset 0 0 0 6px #d8c591}
+.panel h2{font-size:22px;color:var(--wine)}
+.panel h3{font-size:16px;color:var(--blue);margin:14px 0 6px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tab{display:flex;align-items:center;gap:6px;min-height:40px;padding:4px 10px;border-radius:20px;border:1px solid var(--edge);background:var(--bg2);color:var(--txt);font-size:15px}
+.tab.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.tab.out{opacity:.5}
+.dot{width:14px;height:14px;border-radius:50%;border:1px solid #20160c;flex:none}
+.mh{display:flex;gap:10px;align-items:center}
+.mh .dot{width:22px;height:22px}
+.mh small{display:block;color:var(--soft);font-size:14px}
+.rows{display:grid;gap:5px;margin:12px 0 6px}
+.row{display:grid;grid-template-columns:70px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:16px}
+.row>span:first-child{font-family:Cinzel,serif;font-weight:700;font-size:14px}
+.pips{display:flex;gap:4px;flex-wrap:wrap}
+.pip{width:15px;height:15px;border-radius:3px;border:1.5px solid #a08b5c}
+.pip.f{background:var(--blue);border-color:#0f2463}
+.pip.g{background:var(--gold);border-color:#7c5e12}
+.num{font-size:15px;white-space:nowrap}
+.num em{color:#7c5e12;font-style:normal;font-weight:600}
+.meta{font-size:15px;color:var(--soft);margin:0}
+.q{display:grid;gap:6px}
+.qs{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center}
+.qs .sl{font-size:13px;color:var(--soft);line-height:1.2;text-align:center}
+.qs .sl b{display:block;font-family:Cinzel,serif;font-size:16px;color:var(--ink)}
+.qc{min-height:44px;border-radius:7px;padding:6px 10px;border:1.5px solid;text-align:left;font-size:15px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.qc.act{background:#fffaf0;border-color:var(--blue);color:var(--blue);font-family:Cinzel,serif;font-weight:700}
+button.qc.act:hover:not(:disabled){background:var(--blue);color:#fff}
+.qc small{font-family:"EB Garamond",serif;font-weight:400;font-size:14px}
+.qc.trial{background:#f6e0e0;border-color:var(--wine);color:var(--wine)}
+.qc.spirit{background:#e4e0ef;border-color:#4b3f6b;color:#3a2f58}
+.qc.empty{border-style:dashed;border-color:#c2b089;color:#a08b5c;background:transparent}
+.cards{display:flex;flex-wrap:wrap;gap:6px}
+.cd{border-radius:7px;border:1.5px solid;padding:5px 9px;background:#fffaf0;font-size:15px;line-height:1.25;display:flex;flex-direction:column;gap:1px;color:var(--ink)}
+.cd b{font-family:Cinzel,serif;font-size:14px}
+.cd .ops{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.cd.spirit{border-color:#4b3f6b;background:#e4e0ef}
+.cd.item{border-color:#a07d1c;background:#fbf1d2}
+.cd.enc{border-color:#2c4e9b;background:#e3ebfb}
+.cd.trial{border-color:var(--wine);background:#f6e0e0}
+.cd.obs{border-color:#5b5b5b;background:#e7e3dc}
+.cd.dist{border-color:#3d2a55;background:#e6dcef}
+.cd.big{font-size:18px;padding:12px 14px;margin:6px 0}
+.cd.big b{font-size:19px}
+.log{list-style:none;margin:12px 0 0;padding:10px 12px;max-height:300px;overflow:auto;background:#0a1430;border:1px solid var(--edge);border-radius:10px;font-size:15px}
+.log li{padding:3px 0;border-bottom:1px solid #1b2a59}
+.log .good{color:#e7c873}
+.log .bad{color:#f29aa8}
+.log .turn{color:#9fc0ff;font-weight:600}
+.ban{border-radius:10px;padding:14px;margin-bottom:12px;background:var(--gold);color:#1a1205}
+.ban.lose{background:var(--wine);color:#fff}
+.ban h2{font-size:24px}
+.ov{position:fixed;inset:0;background:rgba(5,10,25,.74);display:grid;place-items:center;padding:16px;z-index:10}
+.mo{background:var(--panel);color:var(--ink);border-radius:12px;max-width:540px;width:100%;max-height:88vh;overflow:auto;padding:18px 18px 14px;border:2px solid var(--gold);box-shadow:0 0 0 6px var(--bg),0 0 0 7px var(--gold)}
+.mo h2{font-size:22px;color:var(--wine);margin-bottom:8px}
+.mo p{margin:6px 0}
+.mo .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:flex-end}
+.mo .btn.alt,.panel .btn.alt{color:var(--ink);border-color:#a8946a}
+.mo fieldset{border:1px solid #c9b78a;border-radius:8px;margin:10px 0;padding:6px 10px}
+.mo legend{font-family:Cinzel,serif;font-size:14px;font-weight:700}
+.opt{display:flex;gap:8px;align-items:center;min-height:36px}
+.opt input{width:20px;height:20px}
+.step{display:flex;gap:10px;align-items:center;margin:10px 0}
+.step b{font-size:22px;min-width:28px;text-align:center}
+.sum{background:var(--panel2);border-radius:8px;padding:8px 10px}
+.note{font-size:15px;color:var(--soft)}
+.mt{width:100%;border-collapse:collapse;margin:8px 0}
+.mt td{border-bottom:1px solid #d8c591;padding:6px 4px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.mini.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.pk{text-align:left;border:1.5px solid #c9b78a;border-radius:8px;background:#fffaf0;padding:8px 10px;color:var(--ink);display:flex;flex-direction:column;gap:2px;min-height:44px}
+.pk.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+.pk b{font-family:Cinzel,serif;font-size:15px;display:flex;gap:6px;align-items:center}
+.pk span{font-size:14px;color:var(--soft)}
+.ord{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.ord li{display:flex;align-items:center;gap:6px}
+.ord li span{flex:1}
+.rb{border-top:1px solid #d8c591;padding-top:10px;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:flex;align-items:center;gap:2px;border:1.5px solid var(--blue);border-radius:7px;padding:2px 2px 2px 8px;font-family:Cinzel,serif;font-weight:700;font-size:14px;color:var(--blue);background:#fffaf0}
+.chip.lock{border-color:#4b3f6b;color:#3a2f58;padding-right:8px}
+.small{font-size:14px;color:var(--mute);margin:8px 2px 0}
+input[type=number]{font:inherit;font-size:16px;width:80px;min-height:36px;padding:2px 6px;border:1px solid #a8946a;border-radius:6px}
+svg .rn{font:700 15px Cinzel,serif;fill:#3a2a18}
+svg .gate .rn{fill:#e7c873}
+svg .ltt{font:700 15px Cinzel,serif;fill:#f6e7b8}
+svg .stn{font:700 18px Cinzel,serif;fill:#e7c873}
+svg .ob{font:700 9.5px Cinzel,serif;fill:#2a2620}
+svg .obn{font:700 19px Cinzel,serif;fill:#2a2620}
+svg .sn{font:700 10px Cinzel,serif;fill:#fff}
+.cell{cursor:pointer}
+.cell .hlr{fill:none;stroke:none}
+.cell.hl .hlr{stroke:#ffd75e;stroke-width:5}
+.cell.hl .floor{fill:#fff4cc}
+.cell.dim{opacity:.42}
+.cell.sel .hlr{stroke:#1d3a8a;stroke-width:3;stroke-dasharray:7 5}
+.cell.gate.sel .hlr{stroke:#e7c873}
+@media(max-width:600px){svg .rn{display:none}.qs{grid-template-columns:44px minmax(0,1fr) auto}}
+@media(prefers-reduced-motion:no-preference){.cell.hl .hlr{animation:gl 1.2s ease-in-out infinite alternate}@keyframes gl{from{stroke-opacity:.45}to{stroke-opacity:1}}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>Vigil of Saint Michael</h1><div class="sub" id="sub">A cooperative game of spiritual warfare</div></div>
+  <div class="tracks">
+    <div class="trk" id="rounds"></div>
+    <div class="trk"><span class="lb">Peace</span><span id="peace" class="trk"></span></div>
+    <div class="trk"><span class="lb">Escaped</span><span id="esc" class="trk"></span></div>
+    <div class="hb"><button class="btn alt" data-act="rules">Rules</button><button class="btn alt" data-act="new">New game</button></div>
+  </div>
+</header>
+<main class="app">
+  <section>
+    <div class="bw" id="board"></div>
+    <div class="prompt" id="prompt" aria-live="polite"></div>
+    <div class="room" id="room"></div>
+    <p class="small">Defender stats and abilities and all card values are placeholders, kept in one data block at the top of the script.</p>
+  </section>
+  <aside id="side"></aside>
+</main>
+<script>
+{
+/* ======== Game data (placeholders: edit these to match the physical components) ======== */
+const ROWS=['move','discern','repel','bind'];
+const RN={move:'Move',discern:'Discern',repel:'Repel',bind:'Bind',any:'any action'};
+const SUR=[0,1,1,2,2];
+const ROUNDS=['First Watch','Rest','Second Watch','Rest','Third Watch','Rest','Dawn'];
+const SPACES={
+  A:{n:'Cellar',r:[0,1,2,1]},B:{n:'Washroom',r:[0,2,2,1]},C:{n:'Kitchen',r:[0,3,2,1]},D:{n:'Refectory',r:[0,4,2,1]},E:{n:'Library',r:[0,5,2,1]},
+  F:{n:'Sacristy',r:[5,1,2,1]},G:{n:'Scriptorium',r:[5,2,2,1]},H:{n:'Dormitory',r:[5,3,2,1]},I:{n:'Guest Room',r:[5,4,2,1]},J:{n:'Chapter Hall',r:[5,5,2,1]},
+  NW:{n:'North Walk',r:[2,1,3,1],walk:1},WW:{n:'West Walk',r:[2,2,1,3],walk:1},EW:{n:'East Walk',r:[4,2,1,3],walk:1},SW:{n:'South Walk',r:[2,5,3,1],walk:1},
+  NG:{n:'North Gate',r:[2,0,3,1],gate:1},SG:{n:'South Gate',r:[2,6,3,1],gate:1}};
+const ROOMS='ABCDEFGHIJ'.split('');
+/* Doorways; every other shared edge is a solid wall. Space rectangles are [x,y,width,height] in board units. */
+const DOORS=[['A','B'],['B','WW'],['C','WW'],['C','D'],['E','SW'],['F','NW'],['G','EW'],['G','H'],['H','I'],['I','EW'],['J','SW'],['NW','WW'],['NW','EW'],['WW','SW'],['EW','SW'],['NW','NG'],['SW','SG']];
+const PROFILES=[
+  {n:'The Prior',col:'#1e4fa3',cap:{move:3,discern:3,repel:4,bind:3},rec:4,ab:'Rally',tx:'Each other defender in your space recovers 1 used cube.'},
+  {n:'The Chaplain',col:'#8a1c2c',cap:{move:3,discern:3,repel:5,bind:2},rec:4,ab:'Blessing',tx:'Your next Repel this watch gains +2 strength.'},
+  {n:'The Sacristan',col:'#2f6b3a',cap:{move:3,discern:4,repel:2,bind:4},rec:4,ab:'Keys of the House',tx:'Remove an obstruction of cost 3 or less in your space.'},
+  {n:'The Benedictine Brother',col:'#1b1b1b',cap:{move:2,discern:4,repel:3,bind:3},rec:5,ab:'Stability',tx:'Recover 2 of your own used cubes.'},
+  {n:'The Dominican Friar',col:'#efe9da',cap:{move:3,discern:5,repel:3,bind:2},rec:4,ab:'Seek the Truth',tx:'Look at the top 2 hidden cards in your room; send either or both to the bottom.'},
+  {n:'The Franciscan Brother',col:'#7a5230',cap:{move:3,discern:3,repel:3,bind:3},rec:4,ab:'Peace and Good',tx:'Draw 1 encouragement card.'},
+  {n:'The Pilgrim',col:'#b5782a',cap:{move:5,discern:3,repel:2,bind:2},rec:4,ab:'Swift Road',tx:'Move up to 2 spaces at no cost.'},
+  {n:'The Lay Guardian',col:'#5a3d8a',cap:{move:4,discern:2,repel:3,bind:4},rec:4,ab:'Watchman',tx:'Place a ward token in your space or an adjacent one.'}];
+const SPIRITS=[['Murmuring Shade',2,1],['Cold Whisper',2,1],['Grey Lament',2],['Flickering Gloom',2],['Hollow Echo',2],['Weeping Shadow',3],['Restless Wraith',3],['Bitter Chill',3],['Veiled Dread',3],['Gaunt Oppression',4],['Sovereign Dark',4]];
+const ITEMS=[['Rosary',{repel:1,bind:1}],['Crucifix',{repel:2}],['Prayer Book',{discern:1},1],['Icon of Saint Michael',{bind:2}],['Holy Water Vessel',{repel:1,discern:1}],['Devotional Medal',{move:1},1],['Pilgrim Staff',{move:2}],['Paschal Candle',{discern:2}],['Breviary',{discern:1,move:1}],['Brown Scapular',{},2],['Thurible',{repel:1},1],['Psalter',{discern:1,bind:1}],['Saint Benedict Medal',{repel:1,bind:1}],['Lantern of the Watch',{move:1,discern:1}],['Chaplet of Saint Michael',{repel:1,move:1}],['Processional Cross',{bind:1,move:1}],['Book of Hours',{discern:1,repel:1}],['Miraculous Medal',{bind:1},1],['Marian Icon',{bind:1,discern:1}],['Altar Missal',{discern:1},1],['Votive Candle',{move:1,repel:1}],['Agnus Dei',{bind:1,repel:1}]];
+const TRIALS=[['Weariness',{move:2}],['Distraction',{discern:2}],['Fear',{repel:2}],['Doubt',{bind:2}],['Confusion',{move:1,discern:1}],['Discouragement',{repel:1,bind:1}],['Restlessness',{move:1,bind:1}],['Scruples',{discern:1,repel:1}],['Sloth',{move:1,repel:1}],['Anxiety',{discern:1,bind:1}],['Desolation',{discern:1,repel:1,bind:1}],['Exhaustion',{move:2,bind:1}]];
+const OBST=[['Jammed Door','bind',3],['Fallen Furnishings','bind',2],['Darkened Passage','repel',2],['Chill Draught','repel',3],['Collapsed Shelving','bind',4],['Choking Smoke','repel',3],['Barred Grate','bind',2],['Shadowed Nave','repel',2],['Toppled Pews','bind',3],['Oppressive Silence','repel',4]];
+const DIST=['Tolling Bell','Guttering Candles','Slamming Shutter','Cold Wind','Whispers in the Walls','Footsteps Above','Shattered Glass','Creaking Stair','Unseen Knock','Falling Dust'];
+const ENC=[['Fortitude',3,{a:'repel',v:1}],['Prudence',3,{a:'discern',v:1}],['Perseverance',3,{a:'move',v:1}],['Steadfastness',3,{a:'bind',v:1}],['Hope',5,{a:'any',v:1}],['Zeal',1,{a:'repel',v:2}],['Diligence',1,{a:'bind',v:2}],['Swiftness',1,{a:'move',v:2}],['Wisdom',1,{a:'discern',v:2}],['Consolation',4,{rec:2}],['Rest in the Lord',1,{rec:3}],['Peace of Heart',3,{trial:1}],['Charity',1,{trial:1}]];
+/* Manifestations: strength-4, strength-3, strength-2 instruction (N north gate, S south gate, H hide, - none), then Deceiver room or - */
+const MAN=['SHNB','H-SJ','NS-D','-HHA','SNHG','HS-C','N-SI','-NHF','SHS-','H-NE','NSHH','-SNJ','HHSB','S-HD','NH-G','HNSA','-H-C','SSNI','N-H-','HSNF'];
+
+/* ======== Geometry ======== */
+const ADJ={};for(const k in SPACES)ADJ[k]=[];
+for(const [a,b] of DOORS){ADJ[a].push(b);ADJ[b].push(a)}
+const isRoom=id=>ROOMS.includes(id);
+const bfs=f=>{const d={[f]:0},q=[f];while(q.length){const c=q.shift();for(const n of ADJ[c])if(d[n]==null){d[n]=d[c]+1;q.push(n)}}return d};
+const DST={};for(const k in SPACES)DST[k]=bfs(k);
+
+/* ======== State and helpers ======== */
+const KEY='vigil-saint-michael-v2';
+let G=null,PICK=null,BUSY=false,SEL=null,CUR=null,U=0;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>document.querySelector(s);
+const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const over=()=>G.phase==='over';
+const carrying=d=>d.queue.find(q=>q.k==='spirit');
+const itemB=(d,r)=>(d.item&&d.item.b&&d.item.b[r])||0;
+const cap=(d,r)=>PROFILES[d.p].cap[r];
+const vac=(d,r)=>cap(d,r)-d.rows[r];
+const active=()=>G.phase==='vigil'&&G.init.length?G.defs[G.init[0]]:null;
+const defsAt=id=>G.defs.filter(d=>d.pos===id);
+const sn=id=>SPACES[id].n;
+const need=p=>[3,4,3,4][p-1];
+const baseThr=(mode,p)=>need(p)===4?(mode==='great'?18:15):(mode==='great'?15:12);
+function log(t,k){G.log.unshift({t,k:k||''});if(G.log.length>250)G.log.length=250}
+const pause=ms=>{render();return new Promise(r=>setTimeout(r,RM?40:(ms||300)))};
+
+function buildCards(){
+  const mk=o=>({...o,u:++U});
+  return{
+    spirits:SPIRITS.map((a,i)=>mk({t:'spirit',id:'S'+String(i+1).padStart(2,'0'),n:a[0],s:a[1],start:!!a[2]})),
+    items:ITEMS.map(a=>mk({t:'item',n:a[0],b:a[1],rec:a[2]||0})),
+    trials:TRIALS.map(a=>mk({t:'trial',n:a[0],p:a[1]})),
+    obs:OBST.map(a=>mk({t:'obs',n:a[0],a:a[1],cost:a[2]})),
+    dist:DIST.map(n=>mk({t:'dist',n})),
+    enc:ENC.flatMap(([n,k,o])=>Array.from({length:k},()=>mk({t:'enc',n,a:o.a||'',v:o.v||0,rec:o.rec||0,trial:o.trial||0}))),
+    man:MAN.map((s,i)=>({t:'man',id:'M'+String(i+1).padStart(2,'0'),r:[0,1,2].map(k=>s[k]==='-'?'':s[k]),d:s[3]==='-'?'':s[3]}))};
+}
+function freshSetup(){
+  U=0;const C=buildCards();
+  const starts=C.spirits.filter(c=>c.start),rest=sh(C.spirits.filter(c=>!c.start));
+  const items=sh(C.items),obs=sh(C.obs),trials=sh(C.trials),enc=sh(C.enc),man=sh(C.man);
+  const place=sh([...starts,...items.slice(0,2),...obs.slice(0,6)]);
+  const hidden=sh([...rest,...items.slice(2,7),...trials.slice(0,6),...C.dist]);
+  const sp={};for(const k in SPACES)sp[k]={stack:[],obs:null,loot:[],spirits:[]};
+  ROOMS.forEach(r=>{sp[r].stack=hidden.splice(0,3)});
+  ROOMS.forEach(r=>{const c=place.pop();if(c.t==='spirit'){sp[r].spirits.push(c);sp[r].loot.push(enc.pop())}else if(c.t==='obs')sp[r].obs=c;else sp[r].loot.push(c)});
+  let dec=null;for(let i=man.length-1;i>=0;i--){if(man[i].d){dec=man[i].d;break}}
+  sh(man);
+  G={v:1,phase:'setup',setup:{players:1,mode:'vigil',threshold:12,chosen:[0,1,2]},mode:'vigil',threshold:12,players:1,round:0,peace:0,escaped:[],
+    sp,wards:{},deceiver:dec,enc,encDisc:[],man,manDisc:[],defs:[],init:[],acted:0,view:0,log:[],rest:null,result:null,uid:U};
+  SEL=null;
+}
+function drawEnc(n){const out=[];for(let i=0;i<n;i++){if(!G.enc.length){G.enc=sh(G.encDisc);G.encDisc=[]}if(!G.enc.length)break;out.push(G.enc.pop())}return out}
+
+/* ======== Card text ======== */
+const bon=b=>Object.entries(b).map(([k,v])=>`+${v} ${RN[k]}`).join(', ');
+function cardText(c){
+  switch(c.t){
+    case'spirit':return`Spirit, strength ${c.s}`;
+    case'item':return`Devotional item: ${[bon(c.b),c.rec?`+${c.rec} recovery`:''].filter(Boolean).join(', ')}`;
+    case'enc':return c.trial?'Encouragement: remove one trial':c.rec?`Encouragement: +${c.rec} recovery`:`Encouragement: +${c.v} ${RN[c.a]}`;
+    case'trial':return`Trial: lose ${Object.entries(c.p).map(([k,v])=>`${v} ${RN[k]}`).join(', ')}`;
+    case'obs':return`Obstruction: clear with ${RN[c.a]} ${c.cost}`;
+    case'dist':return'Disturbance: draw a manifestation';}
+  return'';
+}
+const cardHtml=(c,big,ops)=>`<div class="cd ${c.t} ${big?'big':''}"><b>${c.n}</b><span>${cardText(c)}</span>${ops?`<span class="ops">${ops}</span>`:''}</div>`;
+const insTxt=i=>i==='N'?'move toward the North Gate':i==='S'?'move toward the South Gate':i==='H'?'hide':'stay';
+function manHtml(m){
+  const rows=[4,3,2].map((s,k)=>`<tr><td>Strength ${s} spirits</td><td><b>${insTxt(m.r[k])}</b></td></tr>`).join('');
+  const dec=G.mode==='novice'?'not in play (Novice)':m.d?`moves to the ${sn(m.d)} (${m.d})`:'stays';
+  return`<table class="mt">${rows}<tr><td>Deceiver</td><td><b>${dec}</b></td></tr></table>`;
+}
+
+/* ======== Modals and board picking ======== */
+function modal(fn){return new Promise(res=>{const ov=document.createElement('div');ov.className='ov';const box=document.createElement('div');box.className='mo';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');ov.append(box);document.body.append(ov);fn(box,v=>{ov.remove();res(v)});const f=box.querySelector('.btn:not(.alt):not(:disabled)')||box.querySelector('button');f&&f.focus()})}
+function ask(title,html,opts){return modal((box,close)=>{box.innerHTML=`<h2>${title}</h2>${html||''}<div class="opts">${opts.map((o,i)=>`<button class="btn ${o[2]||''}" data-i="${i}" ${o[3]?'disabled':''}>${o[0]}</button>`).join('')}</div>`;box.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b&&!b.disabled)close(opts[+b.dataset.i][1])})})}
+function pickSpace(ids,prompt,extras){return new Promise(res=>{PICK={ids:new Set(ids),prompt,extras:extras||[],res};render()})}
+function resolvePick(v){const p=PICK;PICK=null;p.res(v)}
+
+/* ======== Core rules ======== */
+function finish(win,msg){if(G.phase==='over')return;G.phase='over';G.result={win,msg};log(msg,win?'good':'bad')}
+function addPeace(n,why){G.peace+=n;log(`Peace +${n} (${why}). Peace is now ${G.peace} of ${G.threshold}.`,'good');if(G.peace>=G.threshold)finish(true,'The Peace track is complete. The abbey is at peace before dawn.')}
+function escape(c,msg){G.escaped.push(c);log(msg,'bad');if(G.escaped.length>=3)finish(false,'A third spirit has escaped the abbey.')}
+function step(cur,to,kind){
+  const d=DST[to];const opts=ADJ[cur].filter(n=>d[n]===d[cur]-1);
+  const score=n=>kind==='s'?(G.wards[n]==='a'?1:0):-(G.sp[n].spirits.length+defsAt(n).filter(carrying).length);
+  return opts.sort((a,b)=>score(b)-score(a))[0];
+}
+function hideTarget(cur){
+  const withCards=ROOMS.filter(r=>G.sp[r].stack.length);const pool=withCards.length?withCards:ROOMS;
+  const dm=Math.min(...pool.map(r=>DST[cur][r]));let c=pool.filter(r=>DST[cur][r]===dm);
+  if(c.length>1){const on=G.defs.filter(d=>d.pos);const far=r=>on.length?Math.min(...on.map(d=>DST[r][d.pos])):0;const fm=Math.max(...c.map(far));c=c.filter(r=>far(r)===fm)}
+  return{to:c[0],hide:withCards.length>0};
+}
+async function moveSpirit(c,from,ins){
+  let cur=from,mv=c.s;
+  const take=()=>{const a=G.sp[cur].spirits;a.splice(a.indexOf(c),1)};
+  const go=n=>{take();G.sp[n].spirits.push(c);cur=n};
+  const enter=async()=>{await pause();
+    if(G.deceiver===cur){take();escape(c,`${c.n} meets the Deceiver in the ${sn(cur)} and escapes.`);return true}
+    if(G.wards[cur]==='a'&&mv>0){G.wards[cur]='i';mv--;log(`A ward in the ${sn(cur)} slows ${c.n}; the token turns inactive.`)}
+    return false};
+  if(ins==='N'||ins==='S'){
+    const g=ins==='N'?'NG':'SG';
+    while(mv>0){
+      if(cur===g){take();escape(c,`${c.n} flees through the ${sn(g)}.`);return}
+      go(step(cur,g,'s'));mv--;if(await enter())return;
+    }
+    log(`${c.n} drifts toward the ${sn(g)} and stops in the ${sn(cur)}.`);return;
+  }
+  const{to,hide}=hideTarget(cur);
+  while(mv>0&&cur!==to){go(step(cur,to,'s'));mv--;if(await enter())return}
+  if(cur===to&&hide){take();const st=G.sp[cur].stack;st.splice(Math.random()*(st.length+1)|0,0,c);log(`${c.n} hides among the hidden cards of the ${sn(cur)}.`,'bad')}
+  else if(cur!==from)log(`${c.n} slips toward hiding and stops in the ${sn(cur)}.`);
+}
+function decHere(id){
+  const s=G.sp[id];
+  while(s.spirits.length&&!over()){const c=s.spirits.pop();escape(c,`The Deceiver releases ${c.n} in the ${sn(id)}.`)}
+  for(const d of defsAt(id)){if(over())return;const q=carrying(d);if(q){d.queue.splice(d.queue.indexOf(q),1);escape(q.c,`The Deceiver frees ${q.c.n} from ${d.n}.`)}}
+  if(G.wards[id]==='a'){G.wards[id]='i';log(`The Deceiver dims the ward in the ${sn(id)}.`)}
+}
+async function moveDeceiver(dest){
+  let cur=G.deceiver;if(!cur)return;
+  if(cur===dest){log(`The Deceiver lingers in the ${sn(dest)}.`);return}
+  log(`The Deceiver moves toward the ${sn(dest)}.`,'bad');
+  while(cur!==dest){cur=step(cur,dest,'d');G.deceiver=cur;await pause(380);decHere(cur);if(over())return}
+  const s=G.sp[cur];
+  if(s.obs){log(`The Deceiver scatters the ${s.obs.n} in the ${sn(cur)}.`);s.obs=null}
+  else if(!s.spirits.length&&s.stack.length){const c=s.stack.pop();await reveal(cur,c,null)}
+}
+async function manifest(){
+  if(over())return;
+  if(!G.man.length){G.man=sh(G.manDisc);G.manDisc=[]}
+  const m=G.man.pop();G.manDisc.push(m);
+  log(`Manifestation ${m.id} is drawn.`,'bad');
+  await ask(`Manifestation ${m.id}`,manHtml(m),[['Resolve',1]]);
+  for(const [k,str] of [[0,4],[1,3],[2,2]]){
+    const ins=m.r[k];if(!ins)continue;
+    const list=[];for(const id in G.sp)for(const c of G.sp[id].spirits)if(c.s===str)list.push([c,id]);
+    for(const [c,id] of list){if(over())return;if(G.sp[id].spirits.includes(c))await moveSpirit(c,id,ins)}
+  }
+  if(G.mode!=='novice'&&m.d&&!over())await moveDeceiver(m.d);
+}
+async function reveal(id,c,d){
+  const s=G.sp[id],who=d?d.n:'The Deceiver';
+  if(c.t==='spirit'){
+    s.spirits.push(c);log(`${who} uncovers ${c.n}, a strength ${c.s} spirit, in the ${sn(id)}.`,'bad');
+    await ask('A spirit is revealed',cardHtml(c,1)+'<p>It manifests at once: a manifestation card is drawn.</p>',[['Continue',1]]);
+    if(G.deceiver===id){s.spirits.splice(s.spirits.indexOf(c),1);escape(c,`${c.n} escapes at once beside the Deceiver.`);if(over())return}
+    await manifest();
+  }else if(c.t==='item'){
+    if(!d){s.loot.push(c);log(`The Deceiver uncovers the ${c.n}; it lies face up in the ${sn(id)}.`);return}
+    const v=await ask('Devotional item found',cardHtml(c,1),[...(d.item?[]:[['Equip it','eq']]),['Take into hand','hand',d.item?'':'alt'],['Leave it here','leave','alt']]);
+    if(v==='eq'){d.item=c;log(`${d.n} finds and equips the ${c.n}.`,'good')}
+    else if(v==='hand'){d.hand.push(c);log(`${d.n} takes the ${c.n}.`,'good');await enforceHand(d)}
+    else{s.loot.push(c);log(`${d.n} leaves the ${c.n} face up in the ${sn(id)}.`)}
+  }else if(c.t==='trial'){
+    if(!d){log(`The Deceiver uncovers ${c.n}; the trial is discarded.`);return}
+    await ask('A trial',cardHtml(c,1)+`<p>${d.n} loses the cubes shown, and the trial takes a queue slot until the next rest.</p>`,[['Accept',1]]);
+    await applyTrial(d,c);
+  }else{
+    log(`${who} stirs a disturbance: ${c.n}.`,'bad');
+    await ask('A disturbance',cardHtml(c,1),[['Draw a manifestation',1]]);
+    await manifest();
+  }
+}
+async function applyTrial(d,c){
+  const lost=[];for(const r in c.p){const k=Math.min(c.p[r],d.rows[r]);d.rows[r]-=k;d.used+=k;if(k)lost.push(`${k} ${RN[r]}`)}
+  log(`${d.n} suffers ${c.n}${lost.length?` and loses ${lost.join(', ')}`:''}.`,'bad');
+  await insertQ(d,{k:'trial',c});
+}
+async function insertQ(d,item){
+  if(d.queue.length>=5){
+    const ch=d.queue.filter(q=>q.k==='act'&&q!==CUR);
+    if(!ch.length){log(`${d.n}'s queue has no room; the card is set aside.`);return}
+    const q=await ask('Queue full',`<p>${d.n}'s queue is full. Choose an action card to set aside until the next rest. Forced disabling gives no benefit.</p>`,ch.map(q=>[RN[q.a],q]));
+    d.queue.splice(d.queue.indexOf(q),1);d.disabled.push(q);log(`${d.n} is forced to set aside ${RN[q.a]}.`);
+  }
+  d.queue.push(item);
+}
+async function enforceHand(d){
+  while(d.hand.length>5){
+    const c=await ask('Hand limit',`<p>${d.n} holds ${d.hand.length} cards; the limit is five. Discard one.</p>`,d.hand.map(c=>[c.n,c,'alt']));
+    d.hand.splice(d.hand.indexOf(c),1);if(c.t==='enc')G.encDisc.push(c);log(`${d.n} discards ${c.n}.`);
+  }
+}
+async function offerLoot(d){
+  const s=G.sp[d.pos];
+  for(const c of [...s.loot]){
+    const o=c.t==='item'&&!d.item?[['Equip it','eq']]:[];o.push(['Take it','hand',o.length?'alt':''],['Leave it','leave','alt']);
+    const v=await ask(`Found in the ${sn(d.pos)}`,cardHtml(c,1),o);
+    if(v==='leave')continue;
+    s.loot.splice(s.loot.indexOf(c),1);
+    if(v==='eq'){d.item=c;log(`${d.n} equips the ${c.n}.`,'good')}else{d.hand.push(c);log(`${d.n} takes ${c.n}.`,'good');await enforceHand(d)}
+  }
+}
+async function recover(d,n,why){
+  for(let i=0;i<n;i++){
+    const rs=ROWS.filter(r=>vac(d,r)>0);if(!d.used||!rs.length)break;
+    const r=await ask(`${why}: recover a cube`,`<p>${d.n} returns one used cube to a row.</p>`,rs.map(r=>[RN[r],r]));
+    d.rows[r]++;d.used--;log(`${d.n} recovers a ${RN[r]} cube (${why}).`,'good');
+  }
+}
+
+/* ======== Defender actions ======== */
+function targets(d,a){
+  const s=G.sp[d.pos],t=[];
+  if(a==='repel'||a==='bind'){
+    if(!(a==='bind'&&carrying(d)))s.spirits.forEach(c=>t.push({k:'spirit',c,req:c.s}));
+    if(s.obs&&s.obs.a===a)t.push({k:'obs',c:s.obs,req:s.obs.cost});
+  }
+  return t;
+}
+function legal(d,a){
+  if(!d.pos)return'Not yet placed.';
+  const s=G.sp[d.pos];
+  if(a!=='move'&&G.deceiver===d.pos)return'The Deceiver is here, so only Move is possible.';
+  if(a==='discern'){if(!isRoom(d.pos))return'Discern only works in a lettered room.';if(s.obs)return'An obstruction blocks Discern here.';if(!s.stack.length)return'No hidden cards remain here.'}
+  if((a==='repel'||a==='bind')&&!targets(d,a).length)return carrying(d)&&a==='bind'&&s.spirits.length?'You already carry a bound spirit.':`No spirit or ${RN[a]} obstruction here.`;
+  return'';
+}
+function maxStr(d,i){const a=d.queue[i].a;let v=d.rows[a]-SUR[i]+itemB(d,a)+(a==='repel'?d.bless:0);for(const c of d.hand)if(c.t==='enc'&&c.v&&(c.a===a||c.a==='any'))v+=c.v;return v}
+function usable(d,i){
+  const q=d.queue[i];if(!q||q.k!=='act'||d.rows[q.a]<1+SUR[i]||legal(d,q.a))return false;
+  if(q.a==='repel'||q.a==='bind')return targets(d,q.a).some(t=>t.req<=maxStr(d,i));
+  return true;
+}
+const canAct=d=>d.queue.some((_,i)=>usable(d,i));
+
+function actionDialog(d,slot){
+  const a=d.queue[slot].a,sur=SUR[slot],maxC=d.rows[a]-sur;
+  const encs=d.hand.filter(c=>c.t==='enc'&&c.v&&(c.a===a||c.a==='any'));
+  const tg=targets(d,a),ms=maxStr(d,slot);
+  const st={cubes:1,enc:new Set(),t:tg.find(t=>t.req<=ms)||tg[0]||null};
+  const fixed=itemB(d,a)+(a==='repel'?d.bless:0);
+  if(st.t)st.cubes=Math.max(1,Math.min(maxC,st.t.req-fixed));
+  return modal((box,close)=>{
+    const draw=()=>{
+      const bonus=fixed+[...st.enc].reduce((s,c)=>s+c.v,0),str=st.cubes+bonus,req=st.t?st.t.req:0;
+      const ok=!(a==='repel'||a==='bind')||(st.t&&str>=req);
+      const n=G.sp[d.pos].stack.length;
+      const note=a==='move'?`${d.n} may then move up to ${pl(str,'space')}, one step at a time.`:a==='discern'?`Reveals ${Math.min(str,n)} of the ${n} hidden cards here. Every committed reveal is mandatory.`:a==='repel'?'A repelled spirit gives +1 Peace, encouragement cards equal to its strength and one ward token.':'A bound spirit fills a queue slot until you carry it out through a gate for Peace equal to its strength.';
+      box.innerHTML=`<h2>${RN[a]}</h2><p>${d.n} uses slot ${slot+1} (surcharge ${sur}). ${RN[a]} cubes available: ${d.rows[a]}.</p>
+      ${tg.length?`<fieldset><legend>Target</legend>${tg.map((t,i)=>`<label class="opt"><input type="radio" name="tg" value="${i}" ${t===st.t?'checked':''}> ${t.c.n} (${t.k==='spirit'?`spirit, strength ${t.c.s}`:`obstruction, cost ${t.c.cost}`})</label>`).join('')}</fieldset>`:''}
+      <div class="step"><span>Cubes on the action</span><button class="mini" data-c="-1" ${st.cubes<=1?'disabled':''} aria-label="Fewer cubes">−</button><b>${st.cubes}</b><button class="mini" data-c="1" ${st.cubes>=maxC?'disabled':''} aria-label="More cubes">+</button></div>
+      ${encs.length?`<fieldset><legend>Encouragement to play</legend>${encs.map((c,i)=>`<label class="opt"><input type="checkbox" data-e="${i}" ${st.enc.has(c)?'checked':''}> ${c.n}: +${c.v} ${RN[c.a]}</label>`).join('')}</fieldset>`:''}
+      <p class="sum">Cost <b>${st.cubes+sur}</b> ${RN[a]} cubes · Strength <b>${str}</b>${bonus?` (includes +${bonus} bonus)`:''}${req?` · needs ${req}`:''}</p>
+      <p class="note">${note}</p>
+      <div class="opts"><button class="btn alt" data-x="0">Cancel</button><button class="btn" data-x="1" ${ok?'':'disabled'}>${RN[a]}</button></div>`;
+    };
+    draw();
+    box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+      if(b.dataset.c){st.cubes=Math.max(1,Math.min(maxC,st.cubes+ +b.dataset.c));draw()}
+      else if(b.dataset.x)close(b.dataset.x==='1'?{cubes:st.cubes,enc:[...st.enc],t:st.t}:null)});
+    box.addEventListener('change',e=>{const el=e.target;if(el.name==='tg')st.t=tg[+el.value];else if(el.dataset.e!=null){const c=encs[+el.dataset.e];el.checked?st.enc.add(c):st.enc.delete(c)}draw()});
+  });
+}
+async function doAction(di,slot){
+  const d=G.defs[di];if(active()!==d||!usable(d,slot))return;
+  const q=d.queue[slot],a=q.a,sur=SUR[slot];
+  const cfg=await actionDialog(d,slot);if(!cfg)return;
+  d.rows[a]-=cfg.cubes+sur;d.used+=cfg.cubes+sur;
+  let str=cfg.cubes+itemB(d,a);
+  if(a==='repel'&&d.bless){str+=d.bless;d.bless=0}
+  for(const c of cfg.enc){str+=c.v;d.hand.splice(d.hand.indexOf(c),1);G.encDisc.push(c)}
+  G.acted++;CUR=q;
+  log(`${d.n} spends ${pl(cfg.cubes+sur,RN[a]+' cube')} on ${RN[a]} (strength ${str}).`);
+  try{
+    if(a==='move')await walk(d,str);
+    else if(a==='discern')await discern(d,str);
+    else if(a==='repel')await repel(d,cfg.t);
+    else await bind(d,cfg.t);
+  }finally{CUR=null}
+  const i=d.queue.indexOf(q);if(i>=0){d.queue.splice(i,1);d.queue.push(q)}
+}
+async function walk(d,steps){
+  let left=steps;
+  while(left>0&&!over()){
+    const ex=[];
+    if(SPACES[d.pos].gate&&carrying(d))ex.push(['Leave and deliver the spirit','exit']);
+    ex.push(['End movement','stop','alt']);
+    const r=await pickSpace(ADJ[d.pos],`${d.n}: ${pl(left,'step')} left. Choose an adjacent space.`,ex);
+    if(r==='stop')break;
+    left--;
+    if(r==='exit'){await deliver(d);break}
+    d.pos=r;log(`${d.n} moves to the ${sn(r)}.`);render();
+    await offerLoot(d);
+  }
+}
+async function deliver(d){
+  const q=carrying(d);d.queue.splice(d.queue.indexOf(q),1);
+  log(`${d.n} escorts ${q.c.n} out of the abbey.`,'good');
+  addPeace(q.c.s,'bound spirit delivered');if(over())return;
+  d.pos=await ask('Return to the abbey','<p>Choose the gate where you re-enter.</p>',[['North Gate','NG'],['South Gate','SG']]);
+}
+async function discern(d,str){
+  const s=G.sp[d.pos];
+  for(let k=0;k<str;k++){
+    if(!s.stack.length){log('No hidden cards remain; the rest of the Discern is lost.');break}
+    if(G.deceiver===d.pos){log(`The Deceiver interrupts ${d.n}'s Discern.`,'bad');break}
+    await reveal(d.pos,s.stack.pop(),d);if(over())break;
+  }
+}
+async function repel(d,t){
+  const s=G.sp[d.pos];
+  if(t.k==='obs'){s.obs=null;log(`${d.n} clears the ${t.c.n}.`,'good');return}
+  s.spirits.splice(s.spirits.indexOf(t.c),1);log(`${d.n} repels ${t.c.n}.`,'good');
+  addPeace(1,'spirit repelled');if(over())return;
+  const got=drawEnc(t.c.s);d.hand.push(...got);if(got.length)log(`${d.n} draws ${got.map(c=>c.n).join(', ')}.`,'good');
+  await enforceHand(d);
+  const vs=Object.keys(SPACES).filter(k=>!G.wards[k]);
+  if(vs.length){const id=await pickSpace(vs,`${d.n}: choose a vacant ward location for the new ward token.`);G.wards[id]='a';log(`A ward token is set in the ${sn(id)}.`,'good')}
+}
+async function bind(d,t){
+  const s=G.sp[d.pos];
+  if(t.k==='obs'){s.obs=null;log(`${d.n} clears the ${t.c.n}.`,'good');return}
+  s.spirits.splice(s.spirits.indexOf(t.c),1);log(`${d.n} binds ${t.c.n}. Carry it out through a gate to deliver it.`,'good');
+  await insertQ(d,{k:'spirit',c:t.c});
+}
+
+/* ======== Special abilities and setting cards aside ======== */
+const ABIL=[
+  async d=>{const o=defsAt(d.pos).filter(x=>x!==d);if(!o.length){log('No one shares the space; Rally has no effect.');return}for(const x of o)await recover(x,1,'Rally')},
+  async d=>{d.bless+=2;log(`${d.n}'s next Repel gains +2.`,'good')},
+  async d=>{const s=G.sp[d.pos];if(s.obs&&s.obs.cost<=3){log(`${d.n} unlocks the way past the ${s.obs.n}.`,'good');s.obs=null}else log('No obstruction of cost 3 or less here.')},
+  async d=>recover(d,2,'Stability'),
+  async d=>{const s=G.sp[d.pos];if(!isRoom(d.pos)||!s.stack.length){log('No hidden cards here to search.');return}
+    const top=s.stack.slice(-2).reverse();
+    const v=await ask('Seek the Truth',`<p>The top ${pl(top.length,'hidden card')} in the ${sn(d.pos)}, top first:</p>${top.map(c=>cardHtml(c)).join('')}`,[['Keep the order','k','alt'],['Send the first to the bottom','1'],...(top.length>1?[['Send both to the bottom','2']]:[])]);
+    if(v==='1')s.stack.unshift(s.stack.pop());else if(v==='2'){const a=s.stack.pop(),b=s.stack.pop();s.stack.unshift(a,b)}
+    log(`${d.n} searches the hidden cards of the ${sn(d.pos)}.`)},
+  async d=>{const c=drawEnc(1);d.hand.push(...c);if(c.length)log(`${d.n} draws ${c[0].n}.`,'good');await enforceHand(d)},
+  async d=>walk(d,2),
+  async d=>{const ids=[d.pos,...ADJ[d.pos]].filter(k=>!G.wards[k]);if(!ids.length){log('No vacant ward location nearby.');return}const id=await pickSpace(ids,`${d.n}: choose where to set a ward token.`);G.wards[id]='a';log(`${d.n} sets a ward in the ${sn(id)}.`,'good')}];
+async function disableAct(di,i){
+  const d=G.defs[di],q=d.queue[i];if(G.phase!=='vigil'||!q||q.k!=='act')return;
+  const P=PROFILES[d.p];
+  const from=ROWS.filter(r=>d.rows[r]>0&&ROWS.some(o=>o!==r&&vac(d,o)>0));
+  const v=await ask(`Set aside ${RN[q.a]}`,`<p>${d.n} sets the ${RN[q.a]} card aside until the next rest and gains one benefit.</p><p><b>${P.ab}</b> (once per watch${d.abUsed?', already used':''}): ${P.tx}</p>`,[['Cancel',null,'alt'],['Transfer a cube','t','alt',!from.length],[`Use ${P.ab}`,'a','',!!d.abUsed]]);
+  if(!v)return;
+  d.queue.splice(d.queue.indexOf(q),1);d.disabled.push(q);log(`${d.n} sets aside ${RN[q.a]}.`);
+  if(v==='t'){
+    const f=await ask('Transfer from','<p>Take one unspent cube from which row?</p>',from.map(r=>[RN[r],r]));
+    const t=await ask('Transfer to','<p>Place it in which row?</p>',ROWS.filter(r=>r!==f&&vac(d,r)>0).map(r=>[RN[r],r]));
+    d.rows[f]--;d.rows[t]++;log(`${d.n} moves a cube from ${RN[f]} to ${RN[t]}.`);
+  }else{d.abUsed=true;log(`${d.n} uses ${P.ab}.`);await ABIL[d.p](d)}
+}
+async function handOp(di,u,op){
+  const d=G.defs[di],c=d.hand.find(x=>x.u===u);if(!c)return;
+  if(op==='eq'&&!d.item&&c.t==='item'){d.hand.splice(d.hand.indexOf(c),1);d.item=c;log(`${d.n} equips the ${c.n}.`)}
+  else if(op==='use'&&c.trial&&active()===d){
+    const tr=d.queue.filter(q=>q.k==='trial');if(!tr.length)return;
+    const q=tr.length===1?tr[0]:await ask('Remove a trial','<p>Which trial does this encouragement lift?</p>',tr.map(q=>[q.c.n,q]));
+    d.queue.splice(d.queue.indexOf(q),1);d.hand.splice(d.hand.indexOf(c),1);G.encDisc.push(c);log(`${d.n} plays ${c.n} and is freed of ${q.c.n}.`,'good');
+  }else if(op==='give'){
+    const o=defsAt(d.pos).filter(x=>x!==d);if(!o.length)return;
+    const x=await ask(`Give ${c.n}`,'<p>Choose a defender in the same space.</p>',[['Cancel',null,'alt'],...o.map(x=>[x.n,x])]);
+    if(!x)return;d.hand.splice(d.hand.indexOf(c),1);x.hand.push(c);log(`${d.n} gives ${c.n} to ${x.n}.`);await enforceHand(x);
+  }
+}
+
+/* ======== Turns, rounds and rest ======== */
+async function nextTurn(){
+  while(G.phase==='vigil'&&G.init.length&&!canAct(G.defs[G.init[0]])){const d=G.defs[G.init.shift()];d.passed=true;log(`${d.n} can no longer act and withdraws for this watch.`)}
+  if(G.phase!=='vigil')return;
+  if(!G.init.length){await endVigil();return}
+  G.view=G.init[0];SEL=null;log(`${G.defs[G.init[0]].n}'s turn.`,'turn');
+}
+async function endTurn(){const d=active();if(!d||(!G.acted&&canAct(d)))return;G.init.push(G.init.shift());G.acted=0;await nextTurn()}
+async function passTurn(){const d=active();if(!d)return;G.init.shift();d.passed=true;G.acted=0;log(`${d.n} passes for the rest of the watch.`);await nextTurn()}
+async function endVigil(){
+  log(`The ${ROUNDS[G.round]} ends.`,'turn');
+  if(G.round===6){if(G.peace<G.threshold)finish(false,'Dawn has come and the abbey is not yet at peace.');return}
+  if(Object.values(G.sp).some(s=>s.spirits.length)){
+    await ask('The watch ends','<p>Spirits remain exposed in the abbey. A manifestation card is drawn.</p>',[['Draw',1]]);
+    await manifest();if(over())return;
+  }
+  G.round++;G.phase='rest';
+  for(const d of G.defs){const tr=d.queue.filter(q=>q.k==='trial');if(tr.length){d.queue=d.queue.filter(q=>q.k!=='trial');log(`${d.n} is freed of ${tr.map(q=>q.c.n).join(', ')}.`)}}
+  G.rest={init:G.defs.map((_,i)=>i),d:G.defs.map(d=>({order:[...d.queue,...d.disabled].filter(q=>q.k==='act').map(q=>q.a),alloc:{move:0,discern:0,repel:0,bind:0},enc:[]}))};
+  log('Rest: recover, exchange items and set the next order.','turn');
+}
+function restBudget(i){const d=G.defs[i],r=G.rest.d[i];return PROFILES[d.p].rec+(d.item?d.item.rec:0)+d.hand.filter(c=>r.enc.includes(c.u)).reduce((s,c)=>s+c.rec,0)}
+const allocSum=r=>ROWS.reduce((s,k)=>s+r.alloc[k],0);
+function restOp(a){
+  const R=G.rest,i=+a[1],d=G.defs[i],r=R.d[i];
+  if(a[0]==='ri'){const k=i,j=k+ +a[2];if(j>=0&&j<R.init.length)[R.init[k],R.init[j]]=[R.init[j],R.init[k]];return}
+  else if(a[0]==='ra'){const row=a[2],dv=+a[3],lim=Math.min(restBudget(i),d.used);if(dv>0&&(allocSum(r)>=lim||r.alloc[row]>=vac(d,row)))return;if(dv<0&&!r.alloc[row])return;r.alloc[row]+=dv}
+  else if(a[0]==='ro'){const k=+a[2],j=k+ +a[3];if(j<0||j>=r.order.length)return;[r.order[k],r.order[j]]=[r.order[j],r.order[k]]}
+  else if(a[0]==='renc'){const u=+a[2];r.enc=r.enc.includes(u)?r.enc.filter(x=>x!==u):[...r.enc,u]}
+  else if(a[0]==='req'){const c=d.hand.find(x=>x.u===+a[2]);if(!c)return;d.hand.splice(d.hand.indexOf(c),1);if(d.item)d.hand.push(d.item);d.item=c;log(`${d.n} equips the ${c.n}.`)}
+  const lim=Math.min(restBudget(i),d.used);if(allocSum(r)>lim)r.alloc={move:0,discern:0,repel:0,bind:0};
+}
+async function beginVigil(){
+  const R=G.rest;
+  G.defs.forEach((d,i)=>{const r=R.d[i];
+    for(const u of r.enc){const c=d.hand.find(x=>x.u===u);if(c){d.hand.splice(d.hand.indexOf(c),1);G.encDisc.push(c)}}
+    let t=0;for(const k of ROWS){d.rows[k]+=r.alloc[k];t+=r.alloc[k]}d.used-=t;if(t)log(`${d.n} recovers ${pl(t,'cube')}.`,'good');
+    const sp=carrying(d);d.queue=[...(sp?[sp]:[]),...r.order.map(a=>({k:'act',a}))];d.disabled=[];d.passed=false;d.bless=0;d.abUsed=false;
+  });
+  G.init=[...R.init];G.rest=null;G.round++;G.phase='vigil';G.acted=0;
+  log(`The ${ROUNDS[G.round]} begins.`,'turn');
+  await nextTurn();
+}
+async function startGame(){
+  const S=G.setup;if(S.chosen.length!==need(S.players))return;
+  G.mode=S.mode;G.threshold=S.threshold;G.players=S.players;
+  if(S.mode==='novice')G.deceiver=null;
+  G.defs=S.chosen.map((p,i)=>({p,n:PROFILES[p].n,player:S.players===1?1:S.players===2?(i<2?1:2):i+1,pos:null,rows:{...PROFILES[p].cap},used:0,queue:ROWS.map(a=>({k:'act',a})),disabled:[],item:null,hand:[],passed:false,bless:0}));
+  G.init=G.defs.map((_,i)=>i);G.phase='place';G.view=0;
+  if(G.deceiver){const s=G.sp[G.deceiver];while(s.spirits.length){const c=s.spirits.pop();escape(c,`${c.n} began in the Deceiver's room and escapes before the vigil starts.`)}}
+  log(`A ${S.mode==='novice'?'Novice':S.mode==='great'?'Great Trial':'Vigil'} game begins: reach ${S.threshold} Peace before dawn.`,'turn');
+  await placeAll();
+}
+async function placeAll(){
+  for(let i=0;i<G.defs.length;i++){const d=G.defs[i];if(d.pos)continue;G.view=i;
+    const ok=ROOMS.filter(r=>!G.sp[r].spirits.length&&G.deceiver!==r);
+    d.pos=await pickSpace(ok,`Place ${d.n}: choose a starting room without a spirit or the Deceiver.`);log(`${d.n} keeps vigil in the ${sn(d.pos)}.`)}
+  G.phase='vigil';G.round=0;G.acted=0;log(`The ${ROUNDS[0]} begins.`,'turn');
+  await nextTurn();
+}
+
+/* ======== Drawing ======== */
+const UW=124,UH=118,MX=14,MY=34,BW=MX*2+UW*7,BH=MY*2+UH*7;
+const rc=id=>{const r=SPACES[id].r;return[MX+r[0]*UW,MY+r[1]*UH,r[2]*UW,r[3]*UH]};
+const wisp=(x,y,c)=>`<g transform="translate(${x},${y})"><path d="M0,-17C9,-17 13,-7 12,3C11,11 7,10 5,16C3,11 0,15 -2,11C-5,15 -7,10 -9,12C-12,6 -13,-6 -9,-12C-7,-15 -4,-17 0,-17Z" fill="url(#sg${c.s})" stroke="#2b2140" stroke-width="1.2"/><ellipse cx="-4" cy="-6" rx="2" ry="3" fill="#f4f1ff"/><ellipse cx="4" cy="-6" rx="2" ry="3" fill="#f4f1ff"/><circle cx="11" cy="-14" r="7" fill="#2b2140"/><text x="11" y="-10.5" class="sn" text-anchor="middle">${c.s}</text></g>`;
+const decSVG=(x,y)=>`<g transform="translate(${x},${y}) scale(1.15)"><path d="M-9,-14L-7,-23L-3,-15Q0,-17 3,-15L7,-23L9,-14C14,-8 14,6 10,14L5,9L2,17L0,11L-2,17L-5,9L-10,14C-14,6 -14,-8 -9,-14Z" fill="url(#dg)" stroke="#1a0508" stroke-width="1.2"/><path d="M-6,-6L-2,-4M6,-6L2,-4" stroke="#ff4d5e" stroke-width="2.4" stroke-linecap="round"/></g>`;
+const pawn=(x,y,d,on)=>{const c=PROFILES[d.p].col;return`<g transform="translate(${x},${y})">${on?'<ellipse cx="0" cy="15" rx="15" ry="5" fill="#ffd75e"/>':''}<path d="M-10,15C-10,2 -7,-3 0,-4C7,-3 10,2 10,15Z" fill="${c}" stroke="#20160c" stroke-width="1.4"/><circle cy="-10" r="7" fill="${c}" stroke="#20160c" stroke-width="1.4"/>${carrying(d)?'<circle cx="11" cy="-3" r="5" fill="#6f6a94" stroke="#20160c"/>':''}</g>`};
+function wardSVG(x,y,st){
+  if(!st)return`<circle cx="${x}" cy="${y}" r="11" fill="none" stroke="#a8946a" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+  const a=st==='a';return`<g transform="translate(${x},${y})"><circle r="12" fill="${a?'#c9a03a':'#8f897c'}" stroke="#3a2a10" stroke-width="1.5"/><path d="M0,-7V7M-5,-2H5" stroke="${a?'#3a2a10':'#55504a'}" stroke-width="2.4" stroke-linecap="round"/></g>`;
+}
+function tokensSVG(id,x,y,w,h,vert,left){
+  const s=G.sp[id],ac=active();
+  const tok=[...s.spirits.map(c=>['s',c]),...(G.deceiver===id?[['d']]:[]),...defsAt(id).map(d=>['p',d])];
+  const one=(t,tx,ty)=>t[0]==='s'?wisp(tx,ty,t[1]):t[0]==='d'?decSVG(tx,ty):pawn(tx,ty,t[1],t[1]===ac);
+  let o='';
+  if(vert){const top=y+62,stp=tok.length>1?Math.min(36,(h-124)/(tok.length-1)):0;tok.forEach((t,i)=>{o+=one(t,x+w/2,top+i*stp)})}
+  else{const stp=tok.length>1?Math.min(32,(x+w-22-left)/(tok.length-1)):0;tok.forEach((t,i)=>{o+=one(t,left+i*stp,y+h-22)})}
+  return o;
+}
+function cellSVG(id){
+  const p=SPACES[id],[x,y,w,h]=rc(id),s=G.sp[id],k=p.gate?'gate':p.walk?'walk':'room',vert=k==='walk'&&h>w;
+  const hl=PICK&&PICK.ids.has(id),dim=PICK&&!hl;
+  let o=`<g class="cell ${k} ${hl?'hl':''} ${dim?'dim':''} ${SEL===id?'sel':''}" data-id="${id}">`;
+  o+=`<rect class="floor" x="${x}" y="${y}" width="${w}" height="${h}" fill="${k==='gate'?'url(#cob)':k==='walk'?'url(#flag)':'#eadfc2'}"/>`;
+  if(k==='gate')o+=`<path d="M${x+w/2-30},${y+h-8}V${y+52}A30,30 0 0 1 ${x+w/2+30},${y+52}V${y+h-8}" fill="none" stroke="#c9a03a" stroke-width="3" opacity=".5"/>`;
+  if(k==='room')o+=`<circle cx="${x+20}" cy="${y+21}" r="12" fill="#7a1f30"/><text x="${x+20}" y="${y+26}" class="ltt" text-anchor="middle">${id}</text><text x="${x+38}" y="${y+26}" class="rn">${p.n}</text>`;
+  else o+=`<text x="${x+12}" y="${y+26}" class="rn">${p.n}</text>`;
+  o+=vert?wardSVG(x+w/2,y+h-26,G.wards[id]):wardSVG(x+w-20,y+21,G.wards[id]);
+  if(k==='room'){
+    const n=s.stack.length,sx=x+12,sy=y+38;
+    if(!n&&!s.obs)o+=`<rect x="${sx}" y="${sy}" width="34" height="46" rx="4" fill="none" stroke="#bba985" stroke-dasharray="4 3"/>`;
+    for(let i=Math.min(n,3)-1;i>=0;i--)o+=`<rect x="${sx+i*3}" y="${sy-i*3}" width="34" height="46" rx="4" fill="#2a4189" stroke="#c9a03a" stroke-width="1.2"/>`;
+    if(n)o+=`<text x="${sx+17}" y="${sy+30}" class="stn" text-anchor="middle">${n}</text>`;
+    if(s.obs)o+=`<rect x="${sx+5}" y="${sy+3}" width="38" height="46" rx="4" fill="#d3ccbf" stroke="#4d4a44" stroke-width="1.5"/><text x="${sx+24}" y="${sy+19}" class="ob" text-anchor="middle">${RN[s.obs.a]}</text><text x="${sx+24}" y="${sy+41}" class="obn" text-anchor="middle">${s.obs.cost}</text>`;
+    s.loot.forEach((c,i)=>{const lx=x+60+i*31,ly=y+40,it=c.t==='item';
+      o+=`<rect x="${lx}" y="${ly}" width="25" height="34" rx="3" fill="${it?'#f3dc8a':'#c5d6f7'}" stroke="${it?'#8a6a12':'#2c4e9b'}" stroke-width="1.4"/>`+
+      (it?`<path d="M${lx+12.5},${ly+7}V${ly+28}M${lx+6},${ly+14}H${lx+19}" stroke="#7a5a0c" stroke-width="2.6" stroke-linecap="round"/>`:`<path d="M${lx+12.5},${ly+7}L${lx+15},${ly+14.5}L${lx+22},${ly+17}L${lx+15},${ly+19.5}L${lx+12.5},${ly+27}L${lx+10},${ly+19.5}L${lx+3},${ly+17}L${lx+10},${ly+14.5}Z" fill="#2c4e9b"/>`)});
+  }
+  o+=tokensSVG(id,x,y,w,h,vert,k==='room'?x+74:x+30);
+  return o+`<rect class="hlr" x="${x+5}" y="${y+5}" width="${w-10}" height="${h-10}" rx="8"/></g>`;
+}
+function wallsSVG(){
+  let o='',d='';
+  for(const id in SPACES){const [x,y,w,h]=rc(id);o+=`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`}
+  const gap=(x1,y1,x2,y2)=>`<line class="gap" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><line class="th" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  for(const [a,b] of DOORS){
+    const [ax,ay,aw,ah]=rc(a),[bx,by,bw,bh]=rc(b);
+    if(ax+aw===bx||bx+bw===ax){const X=ax+aw===bx?bx:ax,y1=Math.max(ay,by),y2=Math.min(ay+ah,by+bh),m=(y1+y2)/2,g=Math.min(24,(y2-y1)/2-10);d+=gap(X,m-g,X,m+g)}
+    else{const Y=ay+ah===by?by:ay,x1=Math.max(ax,bx),x2=Math.min(ax+aw,bx+bw),m=(x1+x2)/2,g=Math.min(24,(x2-x1)/2-10);d+=gap(m-g,Y,m+g,Y)}
+  }
+  const [nx,ny,nw]=rc('NG'),[sx,sy,sw,sh]=rc('SG'),nc=nx+nw/2,sc=sx+sw/2;
+  d+=gap(nc-30,ny,nc+30,ny)+gap(sc-30,sy+sh,sc+30,sy+sh);
+  d+=`<path d="M${nc-14},${ny-8}L${nc},${ny-24}L${nc+14},${ny-8}M${sc-14},${sy+sh+8}L${sc},${sy+sh+24}L${sc+14},${sy+sh+8}" fill="none" stroke="#e7c873" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return`<g fill="none" stroke="#20160c" stroke-width="6" stroke-linejoin="round" pointer-events="none">${o}</g><g pointer-events="none">${d}</g>`;
+}
+function decorSVG(){
+  const gx=MX+3*UW,gy=MY+2*UH,gw=UW,gh=3*UH,cx=gx+gw/2,cy=gy+gh/2;
+  let shrubs='',r=7;for(let i=0;i<14;i++){r=r*16807%2147483647;const a=r%1000/1000;r=r*16807%2147483647;const b=r%1000/1000;
+    const qx=a<.5?gx+10+a*2*(gw/2-26):cx+16+(a-.5)*2*(gw/2-26),qy=b<.5?gy+12+b*2*(gh/2-32):cy+20+(b-.5)*2*(gh/2-32);
+    shrubs+=`<circle cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="${(5+a*5).toFixed(1)}" fill="#3e5a32"/>`}
+  const lx=MX+16,ly=MY+6*UH+30;
+  return`<g pointer-events="none"><rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="#56743f"/>${shrubs}<path d="M${cx},${gy}V${gy+gh}M${gx},${cy}H${gx+gw}" stroke="#cdbf94" stroke-width="9"/><circle cx="${cx}" cy="${cy}" r="15" fill="#2c4a73" stroke="#cdbf94" stroke-width="5"/>
+  <g transform="translate(${MX+UW},${MY+UH/2})"><circle r="30" fill="none" stroke="#33467f" stroke-width="1.5"/><path d="M0,-24L7,0L0,24L-7,0Z" fill="#33467f"/><path d="M0,-24L7,0H-7Z" fill="#e7c873"/></g><text x="${MX+UW}" y="${MY+UH/2-34}" class="lg" text-anchor="middle">North</text>
+  <circle cx="${lx+10}" cy="${ly}" r="10" fill="none" stroke="#a8946a" stroke-width="1.5" stroke-dasharray="3 3"/><text x="${lx+28}" y="${ly+5}" class="lg">Ward location</text>
+  <line x1="${lx}" y1="${ly+32}" x2="${lx+20}" y2="${ly+32}" stroke="#c9a03a" stroke-width="3" stroke-dasharray="4 4"/><text x="${lx+28}" y="${ly+37}" class="lg">Doorway</text>
+  <text x="${MX+5*UW+UW}" y="${MY+6*UH+40}" class="lg" text-anchor="middle">Leaving through a gate</text><text x="${MX+5*UW+UW}" y="${MY+6*UH+60}" class="lg" text-anchor="middle">costs one more step</text></g>`;
+}
+function boardSVG(){
+  return`<svg class="board" viewBox="0 0 ${BW} ${BH}" role="img" aria-label="Abbey board"><defs>
+  <linearGradient id="sg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe3ee"/><stop offset="1" stop-color="#8b93aa"/></linearGradient>
+  <linearGradient id="sg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3acd6"/><stop offset="1" stop-color="#5d5687"/></linearGradient>
+  <linearGradient id="sg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a6699"/><stop offset="1" stop-color="#2e2346"/></linearGradient>
+  <linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b1020"/><stop offset="1" stop-color="#1c0408"/></linearGradient>
+  <pattern id="cob" width="28" height="20" patternUnits="userSpaceOnUse"><rect width="28" height="20" fill="#18295c"/><path d="M0,10H28M14,0V10M0,10V20M28,10V20" stroke="#0e1a40" stroke-width="2"/></pattern>
+  <pattern id="flag" width="40" height="30" patternUnits="userSpaceOnUse"><rect width="40" height="30" fill="#d4c7a4"/><path d="M0,15H40M20,0V15M0,15V30M40,15V30" stroke="#bfae86" stroke-width="1.5"/></pattern>
+  </defs><style>.gap{stroke:#d9cba5;stroke-width:9}.th{stroke:#c9a03a;stroke-width:3;stroke-dasharray:4 4}.lg{font:15px "EB Garamond",Georgia,serif;fill:#aab6dc}</style>${decorSVG()}${Object.keys(SPACES).map(cellSVG).join('')}${wallsSVG()}</svg>`;
+}
+
+/* ======== Panels ======== */
+const dot=d=>`<span class="dot" style="background:${PROFILES[d.p].col}"></span>`;
+const pips=(n,f,g)=>Array.from({length:n},(_,i)=>`<span class="pip ${i<f?'f':i<f+(g||0)?'g':''}"></span>`).join('');
+function status(i){const d=G.defs[i];if(G.phase!=='vigil')return'';if(G.init[0]===i)return'acting';if(d.passed)return'passed';return`waiting, ${G.init.indexOf(i)+1} in order`}
+function matHTML(i){
+  const d=G.defs[i],P=PROFILES[d.p],ac=active(),mine=ac===d&&!BUSY,idle=G.phase==='vigil'&&!BUSY;
+  const others=defsAt(d.pos).filter(x=>x!==d).length;
+  const rows=ROWS.map(r=>`<div class="row"><span>${RN[r]}</span><span class="pips">${pips(P.cap[r],d.rows[r])}</span><span class="num">${d.rows[r]}/${P.cap[r]}${itemB(d,r)?` <em>+${itemB(d,r)}</em>`:''}</span></div>`).join('');
+  const q=Array.from({length:5},(_,k)=>{const it=d.queue[k];
+    const sl=`<span class="sl"><b>${k+1}</b>+${SUR[k]}</span>`;
+    if(!it)return`<div class="qs">${sl}<span class="qc empty">empty</span><span></span></div>`;
+    if(it.k==='act'){const why=legal(d,it.a),cost=1+SUR[k];
+      return`<div class="qs">${sl}<button class="qc act" data-act="q:${i}:${k}" ${mine&&usable(d,k)?'':'disabled'} title="${why||''}">${RN[it.a]}<small>from ${pl(cost,'cube')}</small></button><button class="mini" data-act="dis:${i}:${k}" ${idle?'':'disabled'}>Set aside</button></div>`}
+    return`<div class="qs">${sl}<span class="qc ${it.k}">${it.c.n}<small>${it.k==='trial'?'trial':`bound, strength ${it.c.s}`}</small></span><span></span></div>`}).join('');
+  const hand=d.hand.map(c=>{let ops='';
+    if(c.t==='item'&&!d.item&&G.phase==='vigil'&&!BUSY)ops+=`<button class="mini" data-act="h:${i}:${c.u}:eq">Equip</button>`;
+    if(c.trial&&mine&&d.queue.some(x=>x.k==='trial'))ops+=`<button class="mini" data-act="h:${i}:${c.u}:use">Use</button>`;
+    if(others&&idle)ops+=`<button class="mini" data-act="h:${i}:${c.u}:give">Give</button>`;
+    return cardHtml(c,0,ops)}).join('');
+  const why=G.phase==='vigil'&&ac===d&&G.deceiver===d.pos?'<p class="meta">The Deceiver shares this space: only Move is possible.</p>':'';
+  return`<div class="panel"><div class="mh">${dot(d)}<div><h2>${d.n}</h2><small>Player ${d.player} · in the ${d.pos?sn(d.pos):'(not placed)'}${status(i)?` · ${status(i)}`:''}</small></div></div>
+  <div class="rows">${rows}</div>
+  <p class="meta">Used cubes: ${d.used} · Recovery ${P.rec}${d.item&&d.item.rec?` +${d.item.rec}`:''}${d.bless?` · next Repel +${d.bless}`:''}</p>
+  <h3>Devotional item</h3>${d.item?cardHtml(d.item):'<p class="meta">None equipped.</p>'}
+  <h3>${P.ab}</h3><p class="meta">${P.tx} Set aside any action card to use it, once per watch${d.abUsed?' (used this watch)':''}.</p>
+  <h3>Action queue</h3>${why}<div class="q">${q}</div>
+  ${d.disabled.length?`<p class="meta">Set aside until rest: ${d.disabled.map(x=>RN[x.a]).join(', ')}</p>`:''}
+  <h3>Hand (${d.hand.length} of 5)</h3>${hand?`<div class="cards">${hand}</div>`:'<p class="meta">No cards in hand.</p>'}</div>`;
+}
+function restHTML(){
+  const R=G.rest;
+  let h=`<div class="panel"><h2>Rest before the ${ROUNDS[G.round+1]}</h2><p class="meta">Trials have been removed. Exchange items, spend recovery, reorder each queue and agree the initiative order.</p>
+  <h3>Initiative order</h3><ol class="ord">${R.init.map((di,k)=>`<li>${dot(G.defs[di])}<span>${k+1}. ${G.defs[di].n}</span><button class="mini" data-act="ri:${k}:-1" aria-label="Earlier">↑</button><button class="mini" data-act="ri:${k}:1" aria-label="Later">↓</button></li>`).join('')}</ol>`;
+  G.defs.forEach((d,i)=>{const r=R.d[i],P=PROFILES[d.p],b=restBudget(i),lim=Math.min(b,d.used),sp=carrying(d);
+    const recs=d.hand.filter(c=>c.t==='enc'&&c.rec),items=d.hand.filter(c=>c.t==='item');
+    h+=`<div class="rb"><div class="mh">${dot(d)}<h3 style="margin:0">${d.n}</h3></div>
+    <p class="meta">Item: ${d.item?d.item.n:'none'}${items.map(c=>` <button class="mini" data-act="req:${i}:${c.u}">Equip ${c.n}</button>`).join('')}</p>
+    ${recs.length?`<div class="chips">${recs.map(c=>`<button class="mini ${r.enc.includes(c.u)?'on':''}" data-act="renc:${i}:${c.u}" aria-pressed="${r.enc.includes(c.u)}">${r.enc.includes(c.u)?'Spending':'Spend'} ${c.n} (+${c.rec})</button>`).join('')}</div>`:''}
+    <p class="meta">Recovery ${b} · used cubes ${d.used} · placing ${allocSum(r)} of ${lim}</p>
+    <div class="rows">${ROWS.map(k=>`<div class="row"><span>${RN[k]}</span><span class="pips">${pips(P.cap[k],d.rows[k],r.alloc[k])}</span><span class="num"><button class="mini" data-act="ra:${i}:${k}:-1" aria-label="Remove ${RN[k]} cube">−</button> <button class="mini" data-act="ra:${i}:${k}:1" aria-label="Add ${RN[k]} cube">+</button></span></div>`).join('')}</div>
+    <div class="chips">${sp?`<span class="chip lock">1. ${sp.c.n} (bound)</span>`:''}${r.order.map((a,k)=>`<span class="chip">${k+1+(sp?1:0)}. ${RN[a]}<button class="mini" data-act="ro:${i}:${k}:-1" aria-label="Earlier">‹</button><button class="mini" data-act="ro:${i}:${k}:1" aria-label="Later">›</button></span>`).join('')}</div></div>`});
+  return h+`<div class="rb"><button class="btn" data-act="rbegin">Begin the ${ROUNDS[G.round+1]}</button></div></div>`;
+}
+function setupHTML(){
+  const S=G.setup,n=need(S.players);
+  return`<div class="panel"><h2>Begin a vigil</h2>
+  <h3>Players</h3><div class="seg">${[1,2,3,4].map(p=>`<button class="mini ${S.players===p?'on':''}" data-act="pl:${p}">${p}</button>`).join('')}</div>
+  <p class="meta">${S.players===1?'One player controls three defenders.':S.players===2?'Each player controls two defenders.':'Each player controls one defender.'} Everyone shares this screen.</p>
+  <h3>Difficulty</h3><div class="seg">${[['novice','Novice'],['vigil','Vigil'],['great','Great Trial']].map(([k,l])=>`<button class="mini ${S.mode===k?'on':''}" data-act="md:${k}">${l}</button>`).join('')}</div>
+  <p class="meta">${S.mode==='novice'?`No Deceiver. Reach ${S.threshold} Peace.`:S.mode==='vigil'?`Reach ${S.threshold} Peace before the Dawn watch ends.`:`Reach the extended track. Peace needed: <input type="number" id="thr" min="${baseThr('great',S.players)}" max="40" value="${S.threshold}">`} The target is ${baseThr('vigil',S.players)} (extended ${baseThr('great',S.players)}) with ${need(S.players)} defenders.</p>
+  <h3>Defenders: choose ${n}</h3><div class="pick">${PROFILES.map((P,k)=>{const o=S.chosen.indexOf(k);return`<button class="pk ${o>=0?'on':''}" data-act="ch:${k}" aria-pressed="${o>=0}"><b><span class="dot" style="background:${P.col}"></span>${P.n}${o>=0?` (${o+1})`:''}</b><span>Move ${P.cap.move} · Discern ${P.cap.discern} · Repel ${P.cap.repel} · Bind ${P.cap.bind} · Recovery ${P.rec}</span><span><i>${P.ab}:</i> ${P.tx}</span></button>`}).join('')}</div>
+  <h3>Initiative order</h3><ol class="ord">${S.chosen.map((k,j)=>`<li><span class="dot" style="background:${PROFILES[k].col}"></span><span>${j+1}. ${PROFILES[k].n}</span><button class="mini" data-act="mv:${j}:-1" aria-label="Earlier">↑</button><button class="mini" data-act="mv:${j}:1" aria-label="Later">↓</button></li>`).join('')}</ol>
+  <p><button class="btn" data-act="start" ${S.chosen.length===n?'':'disabled'}>Place defenders</button></p>
+  <p class="meta">The board on the left shows this game's deal. Each room holds three hidden encounter cards and one face-up placement card.</p></div>`;
+}
+function sideHTML(){
+  if(G.phase==='setup')return setupHTML();
+  let h='';
+  if(G.phase==='over')h+=`<div class="ban ${G.result.win?'':'lose'}"><h2>${G.result.win?'The abbey is at peace':'The vigil is lost'}</h2><p style="margin:6px 0 10px">${G.result.msg} Peace ${G.peace} of ${G.threshold}; ${pl(G.escaped.length,'spirit')} escaped.</p><button class="btn ${G.result.win?'':'alt'}" data-act="new" style="${G.result.win?'background:#1a1205;color:#e7c873':'color:#fff;border-color:#fff'}">Start a new vigil</button></div>`;
+  if(G.phase==='rest')h+=restHTML();
+  else{h+=`<div class="tabs">${G.defs.map((d,i)=>`<button class="tab ${G.view===i?'on':''} ${d.passed&&G.phase==='vigil'?'out':''}" data-act="tab:${i}">${dot(d)}${d.n.replace('The ','')}${G.init[0]===i&&G.phase==='vigil'?' ★':''}</button>`).join('')}</div>`+matHTML(G.view)}
+  return h+`<ol class="log" aria-label="Game log">${G.log.slice(0,80).map(l=>`<li class="${l.k}">${l.t}</li>`).join('')}</ol>`;
+}
+function promptHTML(){
+  if(PICK)return`<p>${PICK.prompt}</p>${PICK.extras.map((e,i)=>`<button class="btn ${e[2]||''}" data-x="${i}">${e[0]}</button>`).join('')}`;
+  if(BUSY)return'<p>Resolving…</p>';
+  if(G.phase==='setup')return'<p>Choose the players, difficulty and defenders, then place them in the abbey.</p>';
+  if(G.phase==='rest')return`<p>Rest after the ${ROUNDS[G.round-1]}. Adjust each defender, then begin the next watch.</p><button class="btn" data-act="rbegin">Begin the ${ROUNDS[G.round+1]}</button>`;
+  if(G.phase==='over')return`<p><b>${G.result.win?'Victory.':'Defeat.'}</b> ${G.result.msg}</p><button class="btn" data-act="new">New vigil</button>`;
+  const d=active();if(!d)return'';
+  const loot=G.sp[d.pos].loot.length;
+  return`<p><b>${d.n}</b> (Player ${d.player}) is acting. ${G.acted?`${pl(G.acted,'action')} this turn; act again, end the turn or pass.`:'Choose an action card from the queue.'}</p>${loot?'<button class="btn alt" data-act="collect">Collect cards here</button>':''}<button class="btn" data-act="end" ${G.acted||!canAct(d)?'':'disabled'}>End turn</button><button class="btn alt" data-act="pass">Pass for the watch</button>`;
+}
+function roomHTML(){
+  const ac=active(),id=SEL||(ac&&ac.pos)||(G.phase!=='setup'&&G.defs[G.view]&&G.defs[G.view].pos);
+  if(!id)return'<h3>The abbey</h3><p>Tap a room to see what lies in it. Spaces connect only where a gold doorway breaks the wall. The cloister walks join the two wings, and the North and South Gates lead out of the abbey.</p>';
+  const s=G.sp[id],bits=[];
+  if(isRoom(id))bits.push(pl(s.stack.length,'hidden card'));
+  bits.push(G.wards[id]?(G.wards[id]==='a'?'an active ward':'an inactive ward'):'a vacant ward location');
+  if(G.deceiver===id)bits.push('the Deceiver');
+  const ds=defsAt(id);if(ds.length)bits.push(ds.map(d=>d.n).join(', '));
+  const cards=[...(s.obs?[s.obs]:[]),...s.spirits,...s.loot];
+  return`<h3>${sn(id)}${isRoom(id)?` (${id})`:''}</h3><p>${bits.join(' · ')}. Doorways lead to ${ADJ[id].map(sn).join(', ')}${SPACES[id].gate?', and out of the abbey':''}.</p>${cards.length?`<div class="cards">${cards.map(c=>cardHtml(c)).join('')}</div>`:''}`;
+}
+function render(){
+  const started=G.phase!=='setup';
+  $('#rounds').innerHTML=ROUNDS.map((r,i)=>`<span class="rd ${started&&i===G.round?'on':''} ${started&&i<G.round?'done':''}">${r}</span>`).join('');
+  const th=started?G.threshold:G.setup.threshold;
+  $('#peace').innerHTML=Array.from({length:th},(_,i)=>`<span class="pc ${i<G.peace?'on':''}">${i+1}</span>`).join('');
+  $('#esc').innerHTML=[0,1,2].map(i=>`<span class="es ${i<G.escaped.length?'on':''}" title="${G.escaped[i]?G.escaped[i].n:'none'}"></span>`).join('');
+  $('#sub').textContent=started?`${G.mode==='novice'?'Novice':G.mode==='great'?'Great Trial':'Vigil'} · ${pl(G.players,'player')} · ${G.phase==='over'?'game over':G.phase==='rest'?'resting':ROUNDS[G.round]}`:'A cooperative game of spiritual warfare';
+  $('#board').innerHTML=boardSVG();
+  $('#prompt').innerHTML=promptHTML();
+  $('#room').innerHTML=roomHTML();
+  $('#side').innerHTML=sideHTML();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
+async function run(fn){if(BUSY)return;BUSY=true;render();try{await fn()}catch(e){console.error(e);log('Something went wrong: '+e.message,'bad')}BUSY=false;G.uid=U;render();save()}
+
+const RULES=`<p><b>Goal.</b> Reach the Peace target before the Dawn watch ends. You lose if three spirits escape.</p>
+<p><b>Turns.</b> The first defender in initiative order acts. Pick an action card from the queue; its slot adds a surcharge (0, 1, 1, 2, 2). Spend cubes from that row: each cube beyond the surcharge adds 1 strength, and items and encouragement add more. The card then moves to the end of the queue. Take as many actions as you like, then end the turn (you go to the back of the order) or pass for the watch.</p>
+<p><b>Move</b> one space per strength through doorways. <b>Discern</b> reveals hidden cards in your room. <b>Repel</b> a spirit for +1 Peace, encouragement cards and a ward token. <b>Bind</b> a spirit and carry it out through a gate for Peace equal to its strength. Repel and Bind also clear matching obstructions.</p>
+<p><b>Set aside</b> an action card at any time during a watch to move one cube between rows or to use your defender's ability.</p>
+<p><b>Spirits</b> move when a manifestation card is drawn: when a spirit or disturbance is revealed, and at the end of each watch while spirits are exposed. Wards cost a moving spirit one step. The <b>Deceiver</b> releases every exposed or bound spirit it meets, and a defender sharing its space can only Move.</p>
+<p><b>Rest</b> after each of the first three watches: trials are removed, cubes are recovered, and queues and initiative are reset.</p>
+<p><b>How this version settles open questions.</b> Face-up cards in your room can be collected on your turn at no cost. Cubes lost to trials go to the used area. Items the Deceiver uncovers stay face up. Empty decks are reshuffled from their discards. Ties between equally short paths are settled automatically: spirits favour paths through active wards, and the Deceiver avoids exposed spirits. Delivering a spirit ends that movement. A starting spirit that shares the Deceiver's first room escapes at once. Each ability can be used once per watch. The Peace target is 12 with three defenders and 15 with four (Great Trial 15 and 18). The final-watch check for whether any action can still raise Peace is not automated; pass to end the watch.</p>
+<p><b>Board and placeholders.</b> This abbey board is an original layout: two wings of five rooms joined by a cloister walk, with the North and South Gates at opposite ends. The eight defender profiles and abilities, and all card values are stand-ins. They are kept in one data block at the top of the script, ready to be replaced with the real components.</p>`;
+
+/* ======== Events ======== */
+document.addEventListener('click',e=>{
+  if(e.target.closest('.ov'))return;
+  const cell=e.target.closest('svg.board [data-id]');
+  if(cell){const id=cell.dataset.id;if(PICK){if(PICK.ids.has(id))resolvePick(id)}else{SEL=SEL===id?null:id;render()}return}
+  const x=e.target.closest('#prompt [data-x]');
+  if(x&&PICK){resolvePick(PICK.extras[+x.dataset.x][1]);return}
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  const a=b.dataset.act.split(':');
+  switch(a[0]){
+    case'rules':ask('How to play',RULES,[['Close',1]]);return;
+    case'tab':G.view=+a[1];SEL=null;render();return;
+    case'new':run(async()=>{if(G.phase==='setup')return;if(G.phase!=='over'&&!await ask('Start over?','<p>The current vigil will be abandoned.</p>',[['Cancel',0,'alt'],['Start over',1]]))return;freshSetup()});return;
+  }
+  if(BUSY)return;
+  switch(a[0]){
+    case'q':run(()=>doAction(+a[1],+a[2]));break;
+    case'dis':run(()=>disableAct(+a[1],+a[2]));break;
+    case'end':run(endTurn);break;
+    case'pass':run(async()=>{const d=active();if(d&&await ask('Pass for the watch?',`<p>${d.n} will take no more turns during the ${ROUNDS[G.round]}.</p>`,[['Cancel',0,'alt'],['Pass',1]]))await passTurn()});break;
+    case'collect':run(()=>offerLoot(active()));break;
+    case'h':run(()=>handOp(+a[1],+a[2],a[3]));break;
+    case'pl':G.setup.players=+a[1];G.setup.threshold=baseThr(G.setup.mode,+a[1]);G.setup.chosen=G.setup.chosen.slice(0,need(+a[1]));for(let k=0;G.setup.chosen.length<need(+a[1]);k++)if(!G.setup.chosen.includes(k))G.setup.chosen.push(k);render();save();break;
+    case'md':G.setup.mode=a[1];G.setup.threshold=baseThr(a[1],G.setup.players);render();save();break;
+    case'ch':{const S=G.setup,k=+a[1],o=S.chosen.indexOf(k);if(o>=0)S.chosen.splice(o,1);else if(S.chosen.length<need(S.players))S.chosen.push(k);render();save();break}
+    case'mv':{const c=G.setup.chosen,k=+a[1],j=k+ +a[2];if(j>=0&&j<c.length){[c[k],c[j]]=[c[j],c[k]];render();save()}break}
+    case'start':run(startGame);break;
+    case'ri':case'ra':case'ro':case'renc':case'req':if(G.phase==='rest'){if(a[0]==='ri')restOp([a[0],a[1],a[2]]);else restOp(a);render();save()}break;
+    case'rbegin':if(G.phase==='rest')run(beginVigil);break;
+  }
+});
+document.addEventListener('change',e=>{if(e.target.id==='thr'&&G.phase==='setup'){G.setup.threshold=Math.max(baseThr('great',G.setup.players),Math.min(40,+e.target.value||0));render();save()}});
+
+/* ======== Boot ======== */
+function start(data){
+  let g=data&&data.v===1&&data.phase?data:null;
+  if(!g){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1&&s.phase)g=s}catch(e){}}
+  if(g){G=g;U=g.uid||1000}else freshSetup();
+  render();
+  if(G.phase==='place')run(placeAll);
+  else if(G.phase==='vigil'&&!G.init.length)run(nextTurn);
+}
+if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>G);
+if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);else start(window.claude&&window.claude.hot&&window.claude.hot.data||{});
+}
+</script>
+</body>
+</html>
